@@ -12,8 +12,8 @@ jobs:
         with:
           submodules: false
 
-      - name: Init Luxon submodule only
-        run: git submodule update --init --depth 1 Luxon
+      - name: Init Luxon submodule with libtomcrypt
+        run: git submodule update --init --recursive --depth 1 Luxon
 
       - name: Patch ENet incoming_reliable window size
         shell: pwsh
