@@ -1,1 +1,38 @@
+name: Build Patched LuxonServer Windows
 
+on: [push, workflow_dispatch]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Init Luxon submodule only
+        run: git submodule update --init --depth 1 Luxon
+
+      - name: Patch ENet incoming_reliable window size
+        shell: pwsh
+        run: |
+          $file = "Luxon/include/luxon/enet_peer.hpp"
+          $content = Get-Content $file -Raw
+          $content = $content -replace "512 / wsize_div", "2048 / wsize_div"
+          $content = $content -replace "256 / wsize_div", "1024 / wsize_div"
+          $content = $content -replace "128 / wsize_div", "512 / wsize_div"
+          Set-Content $file $content -NoNewline
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DLUXON_SERVER_ENABLE_WEBSERVER=OFF -DLUXON_SERVER_USE_SANMAKE=OFF -DLUXON_USE_TOMCRYPT=ON
+
+      - name: Build luxon_server.exe
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuxonServer-Windows-Patched
+          path: build/Release/luxon_server.exe
