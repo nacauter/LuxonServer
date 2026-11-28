@@ -15,7 +15,7 @@ jobs:
       - name: Init Luxon and tracy submodules
         run: git submodule update --init --recursive --depth 1 Luxon tracy
 
-      - name: Patch ENet incoming_reliable window size
+      - name: Patch ENet window size and MSVC flags
         shell: pwsh
         run: |
           $file = "Luxon/include/luxon/enet_peer.hpp"
@@ -24,6 +24,12 @@ jobs:
           $content = $content -replace "256 / wsize_div", "1024 / wsize_div"
           $content = $content -replace "128 / wsize_div", "512 / wsize_div"
           Set-Content $file $content -NoNewline
+
+          Get-ChildItem -Path "Luxon" -Filter "CMakeLists.txt" -Recurse | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw
+            $c = $c -replace "-Wno-error=incompatible-pointer-types", ""
+            Set-Content $_.FullName $c -NoNewline
+          }
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DLUXON_SERVER_ENABLE_WEBSERVER=OFF -DLUXON_SERVER_USE_SANMAKE=OFF -DLUXON_USE_TOMCRYPT=ON
@@ -35,4 +41,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LuxonServer-Windows-Patched
-          path: build/Release/luxon_server.exe
+          path: build/**/Release/*.exe
